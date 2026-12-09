@@ -168,8 +168,10 @@ class VersionMetaTest {
         )
         val meta = VersionMeta.parse(json)
         val library = meta.libraries.first()
-        assertEquals("natives-linux", library.nativeClassifier())
-        assertEquals("linux-native", library.nativeDownload()?.url)
+        // The classifier depends on the OS the tests run on, so ask the engine for it.
+        val expected = if (com.nexlauncher.pc.util.Platform.osName == "linux") "natives-linux" else "natives-windows"
+        assertEquals(expected, library.nativeClassifier())
+        assertEquals(if (expected == "natives-linux") "linux-native" else "windows-native", library.nativeDownload()?.url)
     }
 
     @Test
