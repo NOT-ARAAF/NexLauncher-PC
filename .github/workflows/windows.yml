@@ -46,10 +46,10 @@ jobs:
       - name: Get Launch4j
         shell: pwsh
         run: |
-          curl.exe -sSL -o launch4j.tgz https://downloads.sourceforge.net/project/launch4j/launch4j-3/3.50/launch4j-3.50-linux-x64.tgz
-          # The linux-x64 archive holds the platform-independent jar plus a wrapper; the jar writes Windows exes.
-          tar -xzf launch4j.tgz
-          Test-Path launch4j/launch4j.jar
+          curl.exe -sSL -o launch4j.zip https://downloads.sourceforge.net/project/launch4j/launch4j-3/3.50/launch4j-3.50-windows-x64.zip
+          Expand-Archive launch4j.zip -DestinationPath . -Force
+          "launch4j.jar: " + (Test-Path launch4j/launch4j.jar)
+          "windres: " + (Test-Path launch4j/bin/windres.exe)
 
       - name: Stage the zip
         shell: pwsh
