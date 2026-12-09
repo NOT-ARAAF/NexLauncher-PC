@@ -34,6 +34,20 @@ gradlew.bat jpackageImage
 :: build\jpackage\NexLauncher\NexLauncher.exe
 ```
 
+## Windows zip (what the release uses)
+
+`NexLauncher.exe` is a Launch4j wrapper around `app/nexlauncher-0.2.0.jar`. The release zip contains
+the exe, the three engine jars and a `README.txt`. Java 17 or newer is required on the PC.
+
+```bash
+gradlew.bat installDist
+# get Launch4j 3.50 linux-x64.tgz from SourceForge, then:
+java -jar launch4j.jar launch4j.xml
+```
+
+Config used for 0.2.0: `dontWrapJar=true`, `headerType=gui`, `jar=app/nexlauncher-0.2.0.jar`,
+`mainClass=com.nexlauncher.pc.MainKt`, classpath `app/*.jar`, `minVersion=17`.
+
 ## About the EXE
 
 `jpackageImage` uses `jpackage --type app-image`. The result is a folder with `NexLauncher.exe`, a

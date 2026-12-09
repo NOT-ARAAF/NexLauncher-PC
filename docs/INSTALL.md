@@ -1,7 +1,14 @@
 # Install and use on Windows
 
-There is no packaged Windows build yet. Today you run the engine from source. These steps take about
-five minutes.
+The fastest way is the release zip: install Java 17, unzip, run `NexLauncher.exe`. The steps below
+build from source instead.
+
+## 0. From the release zip
+
+1. Download `NexLauncher-0.2.0-windows-x64.zip`.
+2. Unzip it; the `app` folder must stay next to `NexLauncher.exe`.
+3. Install Java 17 if `java -version` fails: <https://adoptium.net>.
+4. Run `NexLauncher.exe`; use **Versions** to install a game.
 
 ## 1. Install Java 17
 

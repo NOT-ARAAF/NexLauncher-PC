@@ -1,10 +1,46 @@
 # Changelog
 
-The engine starts at 0.1.0. There is no packaged Windows build yet.
+Version numbers follow the engine version. Dates are release dates.
+
+## 0.2.0 — 9 December 2026
+
+**The engine now has a window.**
+
+- New desktop window (Swing, no extra libraries, one jar): Home, Versions, Instances, Installer,
+  Accounts, Logs and Settings, with a fixed sidebar and a status bar.
+- Home: instance picker, big Play button, live console, memory / Java / file status.
+- Versions: search and filter Mojang's manifest, download with file progress, create an instance
+  from the download in one step, optional Fabric merge.
+- Instances: memory stepper, Java choice, performance preset, optimise, repair, open folder,
+  delete, new-instance dialog.
+- Installer: Modrinth search and install (mods, modpacks, resource packs, shaders) into the
+  selected instance, with required dependencies.
+- Accounts: Microsoft device-code sign-in inside the window, account list, remove.
+- Logs: newest launch log plus the current session output.
+- Settings: default memory, parallel downloads, Java runtime, notifications, folder size and
+  shortcuts.
+- No arguments opens the window; any command keeps the old CLI behaviour.
+- `jpackageImage` task for a Windows app image (Windows only, untested).
+- 4 new tests for the window state: **36 tests** in total.
+- Windows package: Launch4j executable plus the engine jars, zipped as
+  `NexLauncher-0.2.0-windows-x64.zip` (2,277,650 bytes).
+
+### Verified in this release
+
+- `gradlew test`: 36 tests pass.
+- `selftest` against the live services: Mojang manifest (931 versions), metadata (115 libraries),
+  download plan (68 files, 121 MB), CDN, Fabric (255 loaders), Modrinth, performance catalogue.
+  8 of 9 checks pass; the Java check fails only because the build machine has no `java` on `PATH`.
+- Every screen rendered headlessly to PNG; the images are in `docs/screenshots`.
+
+### Not verified
+
+- The window has not been opened on Windows. The build machine has no Windows desktop and no
+  display.
+- The `.exe` was produced and checked as a 32-bit/64-bit PE file with the right runtime and jar
+  paths, but it was not started.
 
 ## 0.1.0 — engine milestone
-
-First published engine source.
 
 - Mojang install pipeline: client jar, libraries, native classifiers, asset index and all assets,
   SHA-1 verified, byte-range resume, repair.
@@ -19,10 +55,3 @@ First published engine source.
 - Crash report and per-launch log capture.
 - Local wardrobe: capes and skins, PNG export.
 - 32 unit tests.
-
-### Not in this version
-
-- Desktop GUI, Windows installer, auto-update.
-- In-game HUD (ships as a separate Fabric mod outside this repository).
-- A signed `.exe` release. The build recipe exists; no Windows machine was available to produce and
-  verify one.

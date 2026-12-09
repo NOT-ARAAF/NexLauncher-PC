@@ -4,10 +4,10 @@ The engine is done enough to launch Minecraft. The next work is the part users s
 
 ## Next
 
-1. **Desktop window.** A small JVM UI (Compose Desktop or JavaFX) over the same engine: version list,
-   instance list, Play button, progress, logs. The engine already exposes everything it needs.
-2. **Windows build.** Run `jpackageImage` on Windows, verify the `.exe` starts the game, then create
-   an `.exe` installer with WiX or Inno Setup.
+1. **Windows test pass.** Run the 0.2.0 window on real Windows 10 and 11, capture real screenshots,
+   fix what the test finds.
+2. **Code signing and an installer.** A certificate removes the SmartScreen warning; WiX or Inno Setup
+   adds a Start-menu entry and an uninstaller.
 3. **Workflow proof.** Run `.github/workflows/windows.yml` once and fix what it finds.
 4. **Sign-in without an Azure registration.** Investigate a shared public client id that respects
    Microsoft's terms; until then the per-user registration stays documented.

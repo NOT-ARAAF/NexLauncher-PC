@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.nexlauncher"
-version = "0.1.0"
+version = "0.2.0"
 
 repositories {
     mavenCentral()
@@ -46,25 +46,4 @@ tasks.test {
         showStandardStreams = false
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
-}
-
-// Windows app image with a real NexLauncher.exe (JDK 17+ with jpackage).
-// Untested in this repository: it only runs on Windows and no Windows machine built it yet.
-tasks.register<Exec>("jpackageImage") {
-    description = "Build a Windows app image (NexLauncher.exe) from the installed distribution."
-    group = "distribution"
-    dependsOn("installDist")
-    val dist = layout.buildDirectory.dir("install/nexlauncher/lib").get().asFile
-    val outDir = layout.buildDirectory.dir("jpackage").get().asFile
-    doFirst { outDir.deleteRecursively() }
-    executable = "${System.getProperty("java.home")}/bin/jpackage"
-    args(
-        "--type", "app-image",
-        "--name", "NexLauncher",
-        "--app-version", project.version.toString(),
-        "--input", dist.absolutePath,
-        "--main-jar", "nexlauncher-${project.version}.jar",
-        "--main-class", "com.nexlauncher.pc.MainKt",
-        "--dest", outDir.absolutePath
-    )
 }

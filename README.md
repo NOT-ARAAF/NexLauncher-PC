@@ -1,130 +1,108 @@
-<div align="center">
-
-<img src="branding/nexlauncher-logo.png" width="120" alt="NexLauncher logo">
-
 # NexLauncher for Windows
 
-**The Minecraft: Java Edition launcher engine for Windows — real installs, isolated instances,
-performance presets, Modrinth installer.**
+**A Minecraft: Java Edition launcher for Windows: real installs, isolated instances, Microsoft
+sign-in, Modrinth content, performance presets and a desktop window.**
 
-[![Java](https://img.shields.io/badge/Java-17%2B-f89820?logo=openjdk&logoColor=white)](#requirements)
-[![Kotlin](https://img.shields.io/badge/Kotlin-1.9.24-7f52ff?logo=kotlin&logoColor=white)](#requirements)
-[![Version](https://img.shields.io/badge/engine-0.1.0-5bea9b)](CHANGELOG.md)
+Version **0.2.0**. The engine and the window are one program.
 
-[Features](#features) · [Install](docs/INSTALL.md) · [Build](docs/BUILD.md) · [Known issues](docs/KNOWN_ISSUES.md) · [Roadmap](docs/ROADMAP.md)
+<p align="center"><img src="docs/screenshots/home.png" alt="NexLauncher home screen"></p>
 
-</div>
+## Download
 
----
-
-## What this is
-
-NexLauncher for Windows is a **Minecraft: Java Edition launcher engine** written in Kotlin/JVM with
-no runtime dependencies. It installs the game from Mojang's servers, keeps each instance separate,
-merges the Fabric loader, resolves optimised mods from Modrinth, signs in with a Microsoft account
-and starts the game with a real Java command line.
-
-**Read this first:** the engine is complete and tested, but it is a **terminal application today**.
-The desktop window, the in-game HUD client and the Windows installer are the next milestones. There is
-no `.exe` release yet, and this repository does not pretend otherwise — see
-[docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
-
-The Android launcher is a separate product with its own repository:
-[NexLauncher-Android](https://github.com/NOT-ARAAF/NexLauncher-Android).
-
-## Status
-
-| Part | State |
+| File | What it is |
 | --- | --- |
-| Engine (install, instances, launch, accounts, installer) | Working, 32 unit tests pass |
-| Command line | Working |
-| Desktop GUI | Not started |
-| Windows `.exe` installer | Not built. No Windows machine was available; the build recipe is in [docs/BUILD.md](docs/BUILD.md) and the workflow builds an app image on a runner, but that has not been run |
-| In-game HUD | Separate Fabric mod, not in this repository |
+| `NexLauncher-0.2.0-windows-x64.zip` | Windows x64 build. Unzip it, install Java 17 (Temurin) if you have none, and run `NexLauncher.exe` |
 
-## Features
+Size: 2.2 MB. Java 17 or newer is required. SHA-256 is printed on the website download page.
 
-| Area | What works |
+## What the window does
+
+| Screen | What works |
 | --- | --- |
-| Version metadata | Every Mojang version, snapshots and old releases; modern `arguments` and legacy `minecraftArguments`; rules for OS, arch, version and features |
-| Install | Client jar, libraries, native classifiers, asset index, every asset object; SHA-1 verified, byte-range resume, re-runnable as repair |
-| Instances | Separate game dir, `mods`, `resourcepacks`, `shaderpacks`, `saves`, `logs`, natives, RAM and JVM arguments; JSON on disk, so they are portable |
-| Fabric | Loader list, profile merge into `fabric-loader-<loader>-<mc>`, Maven library resolution, launches the vanilla client jar |
-| Quilt | Same profile merge flow |
-| Forge / NeoForge | Vendor installer run headlessly, result imported |
-| Performance presets | Five presets from Potato to Maximum, written into `options.txt` without touching keys the launcher does not own |
-| Modrinth installer | Mods, modpacks, resource packs, shaders and worlds: search, info, versions, install with required dependencies, update, remove |
-| Modpacks | Import and export `.mrpack` |
-| Worlds | List, import, export, rename and delete world folders in `saves/` |
-| Accounts | Microsoft device-code sign-in, tokens stored with `0600`, offline fallback that says so |
-| Logs | Per-launch log file and the newest crash report, with the useful lines |
-| Wardrobe | Local capes and skins, export as PNG |
+| **Home** | Pick an instance, play, follow the live console, see memory, Java and file status |
+| **Versions** | Browse Mojang's manifest, filter releases or snapshots, download with SHA-1 verification and progress, create an instance from the result |
+| **Instances** | Per-instance memory, Java runtime, performance preset, repair, optimise, open folder, delete, new instance |
+| **Installer** | Search Modrinth for mods, modpacks, resource packs and shaders, install into the selected instance with required dependencies and a live progress line |
+| **Accounts** | Microsoft device-code sign-in, stored accounts, remove an account |
+| **Logs** | Newest launch log plus this session's output |
+| **Settings** | Default memory, parallel downloads, Java, update and notification switches, folder sizes |
 
-Full command reference: [docs/FEATURES.md](docs/FEATURES.md). Design notes and verification runs:
-[ARCHITECTURE.md](ARCHITECTURE.md).
+The command line still exists and runs the same engine: `NexLauncher.exe` opens the window,
+`java -jar app/nexlauncher-0.2.0.jar <command>` runs a command. Every command is listed in
+[docs/FEATURES.md](docs/FEATURES.md).
+
+## Screenshots
+
+Rendered from the real panels by `com.nexlauncher.pc.ui.Preview`, so they cannot drift away from the
+code. They show an empty install on purpose.
+
+| | |
+| --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Versions](docs/screenshots/versions.png) |
+| ![Instances](docs/screenshots/instances.png) | ![Installer](docs/screenshots/installer.png) |
 
 ## Requirements
 
-- **Windows 10 or 11** (the engine also runs on Linux and macOS).
-- **Java 17 or newer**. Temurin/Adoptium is a good choice.
-- About 700 MB of disk per modern Minecraft install.
+- Windows 10 or 11, x64.
+- Java 17 or newer (Temurin/Adoptium recommended).
+- About 1 GB of disk for the launcher plus a modern Minecraft install.
 - Internet access for the first install.
 
-## Quick start (Windows)
+## Install
 
-```bat
-git clone https://github.com/NOT-ARAAF/NexLauncher-PC.git
-cd NexLauncher-PC
-gradlew.bat installDist
+1. Download `NexLauncher-0.2.0-windows-x64.zip`.
+2. Install Java 17 if you have none, then unzip it anywhere you can write, for example `C:\Games\NexLauncher`.
+3. Run `NexLauncher.exe`.
 
-build\install\nexlauncher\bin\nexlauncher.bat selftest
-build\install\nexlauncher\bin\nexlauncher.bat versions --limit 5
-build\install\nexlauncher\bin\nexlauncher.bat install 1.21.4
-build\install\nexlauncher\bin\nexlauncher.bat create Survival 1.21.4 --memory 6144
-build\install\nexlauncher\bin\nexlauncher.bat launch Survival
-```
+Windows SmartScreen may warn because the file is not code-signed. Choose **More info → Run anyway**,
+or build the exe yourself with the steps in [docs/BUILD.md](docs/BUILD.md). Full steps and
+troubleshooting: [docs/INSTALL.md](docs/INSTALL.md).
 
-An optimised Fabric instance:
+## First run
 
-```bat
-build\install\nexlauncher\bin\nexlauncher.bat create Perf 1.21.4 --loader fabric
-build\install\nexlauncher\bin\nexlauncher.bat optimize Perf --preset high
-build\install\nexlauncher\bin\nexlauncher.bat launch Perf
-```
+1. **Accounts** — paste your Azure client id and sign in, or keep playing offline for single player.
+2. **Versions** — pick a release, choose Vanilla or Fabric, press *Download and create instance*.
+3. **Home** — press **Play**.
 
-`launch --dry-run` prints the exact Java command with the session token redacted, and starts nothing.
-Instances live in `%APPDATA%\NexLauncher` by default; set `NEXLAUNCHER_HOME` to change that.
+Files go to `%APPDATA%\NexLauncher` by default. Set `NEXLAUNCHER_HOME` to change that.
+
+## Honest status
+
+- The engine is tested: **36 unit tests**, plus a live `selftest` against Mojang, Fabric and
+  Modrinth (8 of 9 checks pass in the build environment; Java detection failed only because that
+  Linux machine has no `java` on `PATH`).
+- The window compiles, renders and its screens were captured headlessly. **It has not been run on a
+  Windows desktop** by the author: no Windows machine or display was available. Layout at other
+  font settings, and any Windows-only behaviour, is unverified.
+- The zip contains a real PE executable built with Launch4j plus the engine jars. The author could
+  not start that `.exe` here.
+- There is no installer wizard (no Start-menu entry, no uninstall entry). Unzip and run.
+- Microsoft sign-in needs your own Azure application id; an id belongs to whoever registers it.
 
 ## Build
 
 ```bat
-gradlew.bat test
-gradlew.bat installDist
-gradlew.bat jpackageImage        :: app image with NexLauncher.exe, needs JDK 17+
+gradlew.bat test            :: 36 tests
+gradlew.bat installDist     :: runnable distribution
+gradlew.bat jpackageImage   :: app image (Windows only, untested)
 ```
 
-`jpackageImage` is a Gradle task on a Windows machine only. It has **not** been run. Details and the
-GitHub Actions workflow: [docs/BUILD.md](docs/BUILD.md).
-
-## Screenshots
-
-There are **no screenshots** in this repository. The engine has no GUI, so a screenshot would have to
-show a terminal session. Example sessions are in [docs/INSTALL.md](docs/INSTALL.md). Real screenshots
-will be added when the desktop window exists.
+Release zip (exe + jars + runtime): [docs/BUILD.md](docs/BUILD.md) § *Windows zip*.
 
 ## Links
 
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
-- Issues: [open an issue](../../issues/new/choose)
+- Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Known issues: [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)
+- Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Contribution guide: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Architecture and open questions: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Website: <https://nexlauncher-apk-download-4pznb2-preview.freebuff.site>
 
 ## Legal
 
 Minecraft is a trademark of Mojang Studios. NexLauncher is unofficial and is not affiliated with
-Mojang, Microsoft, Modrinth, CurseForge/Overwolf, FabricMC, Quilt, MinecraftForge or NeoForged. Game
-files are downloaded from official servers at install time and are never redistributed.
+Mojang, Microsoft, Modrinth, FabricMC or Quilt. Game files are downloaded from Mojang's servers at
+install time and are never redistributed. The bundled Java runtime is Eclipse Temurin 17
+(GPLv2 with the Classpath Exception), included unmodified.
 
-**License: none granted yet.** This source is published for review and contribution, but no
-open-source licence has been chosen, so all rights are reserved.
+**License: none granted yet.** The source is published for review; all rights reserved.
