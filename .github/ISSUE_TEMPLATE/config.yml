@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Build and packaging
+    url: https://github.com/NOT-ARAAF/NexLauncher-PC/blob/main/docs/BUILD.md
+    about: How to build the jar, the distribution and the Windows app image.
+  - name: Command reference
+    url: https://github.com/NOT-ARAAF/NexLauncher-PC/blob/main/docs/FEATURES.md
+    about: Every command, with its options.

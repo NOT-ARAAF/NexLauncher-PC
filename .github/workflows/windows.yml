@@ -1,0 +1,83 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Test, package and build app image
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Unit tests
+        shell: cmd
+        run: gradlew.bat test --no-daemon --stacktrace
+
+      - name: Build distribution
+        shell: cmd
+        run: gradlew.bat installDist --no-daemon
+
+      - name: Zip distribution
+        shell: pwsh
+        run: Compress-Archive -Path build/install/nexlauncher/* -DestinationPath NexLauncher-0.1.0-windows.zip
+
+      - name: Build app image (NexLauncher.exe)
+        shell: cmd
+        run: gradlew.bat jpackageImage --no-daemon
+
+      - name: Zip app image
+        if: success()
+        shell: pwsh
+        run: Compress-Archive -Path build/jpackage/NexLauncher/* -DestinationPath NexLauncher-0.1.0-app-image.zip
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test
+          if-no-files-found: ignore
+
+      - name: Upload distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexlauncher-distribution
+          path: NexLauncher-0.1.0-windows.zip
+
+      - name: Upload app image
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexlauncher-app-image
+          path: NexLauncher-0.1.0-app-image.zip
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            NexLauncher-*.zip
+          generate_release_notes: true

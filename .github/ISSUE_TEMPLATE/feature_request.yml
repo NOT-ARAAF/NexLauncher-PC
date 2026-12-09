@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a change to the Windows engine or its packaging.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [docs/ROADMAP.md](../../blob/main/docs/ROADMAP.md) first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Desktop window
+        - Packaging or installer
+        - Engine command
+        - Performance
+        - Sign-in
+        - Other
+    validations:
+      required: true

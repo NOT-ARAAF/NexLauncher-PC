@@ -1,0 +1,63 @@
+name: Bug report
+description: A command, install or launch does not work.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Engine version
+      description: Output of `nexlauncher.bat version`.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2"
+    validations:
+      required: true
+  - type: input
+    id: java
+    attributes:
+      label: Java version
+      description: Output of `java -version`.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Exact command
+      render: bat
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Console output
+      description: Remove tokens and email addresses first.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Install or repair
+        - Launch
+        - Sign-in
+        - Loader (Fabric, Quilt, Forge, NeoForge)
+        - Installer (mods, modpacks, packs, shaders, worlds)
+        - Performance preset or optimiser
+        - Build or packaging
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed tokens and personal data from the output.
+        - label: I read docs/KNOWN_ISSUES.md.
