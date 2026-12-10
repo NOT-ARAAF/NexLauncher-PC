@@ -13,7 +13,15 @@ Version **0.2.0**. The engine and the window are one program.
 | --- | --- |
 | `NexLauncher-0.2.0-windows-x64.zip` | Windows x64 build. Unzip it, install Java 17 (Temurin) if you have none, and run `NexLauncher.exe` |
 
-Size: 2.2 MB. Java 17 or newer is required. SHA-256 is printed on the website download page.
+**[Download from the v0.2.0 release](https://github.com/NOT-ARAAF/NexLauncher-PC/releases/tag/v0.2.0)** ·
+2.2 MB (2,281,871 bytes) ·
+SHA-256 `8f9a8b67c293f15e7e50f948c07370fc8a95d94922fd133604aa716d3ec90622`
+
+Java 17 or newer is required. The `.exe` is not code-signed, so Windows SmartScreen asks for
+*More info → Run anyway* on the first start.
+
+The `Windows build` workflow runs the 36 tests on `windows-latest`, builds `NexLauncher.exe` with
+Launch4j and zips the result, so the file in the release comes from a Windows machine.
 
 ## What the window does
 
