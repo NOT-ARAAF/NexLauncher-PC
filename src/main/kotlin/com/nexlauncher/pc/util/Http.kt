@@ -153,6 +153,8 @@ object Http {
 }
 
 object VersionInfo {
-    val version: String = "0.1.0"
+    /** Read from the jar manifest, so the banner and the built file cannot disagree. */
+    val version: String = VersionInfo::class.java.getPackage()?.implementationVersion ?: "0.2.0"
+
     val launcherName: String = "NexLauncher PC"
 }
