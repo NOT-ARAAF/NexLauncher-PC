@@ -30,16 +30,19 @@ import javax.swing.border.EmptyBorder
 
 /** Colours and type used by every screen. One place, so the app looks like one app. */
 object Palette {
-    val background = Color(0x0B, 0x0F, 0x14)
-    val surface = Color(0x14, 0x1A, 0x22)
-    val surfaceHigh = Color(0x1B, 0x23, 0x2D)
-    val border = Color(0x26, 0x30, 0x40)
+    val rail = Color(0x09, 0x0C, 0x11)
+    val background = Color(0x0C, 0x10, 0x16)
+    val surface = Color(0x13, 0x18, 0x21)
+    val surfaceHigh = Color(0x1B, 0x22, 0x2D)
+    val border = Color(0x25, 0x2E, 0x3C)
     val text = Color(0xE8, 0xEF, 0xF6)
-    val muted = Color(0x8F, 0xA0, 0xB3)
-    val accent = Color(0x5B, 0xEA, 0x9B)
+    val muted = Color(0x8C, 0x9A, 0xAD)
+    val accent = Color(0x53, 0xE0, 0x8B)
     val accentInk = Color(0x04, 0x22, 0x10)
+    val accentSoft = Color(0x24, 0x40, 0x33)
     val danger = Color(0xFF, 0x6B, 0x6B)
     val warning = Color(0xF2, 0xC5, 0x5B)
+    val info = Color(0x5A, 0xB6, 0xFF)
 }
 
 private val availableFonts: Set<String> by lazy {
@@ -197,7 +200,23 @@ fun progressBar(): JProgressBar = JProgressBar(0, 100).apply {
     preferredSize = Dimension(200, 16)
 }
 
-fun textField(placeholder: String, columns: Int = 20): JTextField = JTextField(columns).apply {
+/** Text field that paints its placeholder while empty and unfocused. */
+class HintField(private val placeholder: String, columns: Int = 20) : JTextField(columns) {
+    override fun paintComponent(g: Graphics) {
+        super.paintComponent(g)
+        if (text.isEmpty() && !isFocusOwner) {
+            val g2 = g.create() as Graphics2D
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g2.color = Palette.muted
+            g2.font = font(13)
+            val metrics = g2.fontMetrics
+            g2.drawString(placeholder, insets.left + 2, (height + metrics.ascent - metrics.descent) / 2)
+            g2.dispose()
+        }
+    }
+}
+
+fun textField(placeholder: String, columns: Int = 20): JTextField = HintField(placeholder, columns).apply {
     font = font(13)
     foreground = Palette.text
     background = Palette.surfaceHigh

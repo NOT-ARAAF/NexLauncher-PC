@@ -54,8 +54,13 @@ class Wardrobe(private val paths: LauncherPaths) {
         val primary: Int,
         val secondary: Int,
         val pattern: Pattern,
-        val tags: List<String>
+        val tags: List<String>,
+        /** Set for skins the player imported from a PNG file. */
+        val importedFile: String? = null
     )
+
+    /** Everything this wardrobe can show: the built-in catalogue plus imported skins. */
+    fun all(): List<Item> = catalogue + state().imported
 
     enum class Pattern { SOLID, GRADIENT, STRIPES, CHEVRON, EMBER, STARS }
 
@@ -64,7 +69,8 @@ class Wardrobe(private val paths: LauncherPaths) {
     data class State(
         val owned: List<String>,
         val equipped: Map<String, String>,
-        val visibility: Map<String, String>
+        val visibility: Map<String, String>,
+        val imported: List<Item> = emptyList()
     )
 
     data class InstallResult(val item: Item, val file: Path, val bytes: Long)
@@ -109,7 +115,23 @@ class Wardrobe(private val paths: LauncherPaths) {
                 }.orEmpty(),
                 visibility = json.obj("visibility")?.let { obj ->
                     (obj as Json.Obj).fields.mapValues { (it.value as? Json.Str)?.value.orEmpty() }
-                }.orEmpty()
+                }.orEmpty(),
+                imported = json.array("imported").mapNotNull { entry ->
+                    val id = entry.string("id")
+                    val file = entry.string("file")
+                    if (id.isBlank() || file.isBlank()) return@mapNotNull null
+                    Item(
+                        id = id,
+                        name = entry.string("name", id),
+                        kind = Kind.SKIN,
+                        description = "Imported skin: $file",
+                        primary = 0,
+                        secondary = 0,
+                        pattern = Pattern.SOLID,
+                        tags = listOf("imported"),
+                        importedFile = file
+                    )
+                }
             )
         }.getOrElse { State(emptyList(), emptyMap(), emptyMap()) }
     }
@@ -119,7 +141,14 @@ class Wardrobe(private val paths: LauncherPaths) {
         val fields = linkedMapOf<String, Json>(
             "owned" to arr(state.owned.map { str(it) }),
             "equipped" to obj(*state.equipped.map { it.key to str(it.value) }.toTypedArray()),
-            "visibility" to obj(*state.visibility.map { it.key to str(it.value) }.toTypedArray())
+            "visibility" to obj(*state.visibility.map { it.key to str(it.value) }.toTypedArray()),
+            "imported" to arr(state.imported.map { item ->
+                obj(
+                    "id" to str(item.id),
+                    "name" to str(item.name),
+                    "file" to str(item.importedFile ?: "${item.id}.png")
+                )
+            })
         )
         Files.writeString(stateFile, Json.Obj(fields).encode())
     }
@@ -128,22 +157,76 @@ class Wardrobe(private val paths: LauncherPaths) {
 
     fun search(kind: Kind? = null, query: String = ""): List<Item> {
         val q = query.trim().lowercase(Locale.ROOT)
-        return catalogue.filter { item ->
+        return all().filter { item ->
             (kind == null || item.kind == kind) &&
                 (q.isEmpty() || item.name.lowercase().contains(q) || item.description.lowercase().contains(q) ||
                     item.tags.any { it.contains(q) })
         }
     }
 
-    fun item(id: String): Item? = catalogue.firstOrNull { it.id.equals(id, ignoreCase = true) }
+    fun item(id: String): Item? = all().firstOrNull { it.id.equals(id, ignoreCase = true) }
+
+    /** Preview bitmap, generated in memory so the browser can show every item before installation. */
+    fun image(id: String): BufferedImage {
+        val item = item(id) ?: throw IllegalArgumentException("Unknown cosmetic '$id'")
+        return loadedOrRender(item)
+    }
+
+    /**
+     * Imports a 64x64 skin PNG. The file is copied into the wardrobe and becomes a normal
+     * item, so it can be equipped, exported and previewed like a built-in skin.
+     */
+    fun importSkin(source: Path, name: String = ""): Item {
+        if (!source.exists()) throw IllegalArgumentException("No such file: $source")
+        val image = ImageIO.read(source.toFile()) ?: throw IllegalArgumentException("That file is not a PNG image")
+        if (image.width != 64 || image.height != 64) {
+            throw IllegalArgumentException("A Minecraft skin must be 64x64 pixels (this one is ${image.width}x${image.height})")
+        }
+        textureDir.ensureDir()
+        val label = name.trim().ifBlank { source.fileName.toString().removeSuffix(".png") }
+        val id = "skin-import-" + label.lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9]+"), "-").trim('-').ifBlank { "custom" }
+        val file = "$id.png"
+        Files.copy(source, textureDir.resolve(file), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        val item = Item(
+            id = id,
+            name = label.take(40),
+            kind = Kind.SKIN,
+            description = "Skin imported from ${source.fileName}",
+            primary = 0,
+            secondary = 0,
+            pattern = Pattern.SOLID,
+            tags = listOf("imported"),
+            importedFile = file
+        )
+        val current = state()
+        val imported = current.imported.filterNot { it.id == id } + item
+        save(current.copy(imported = imported, owned = (current.owned + id).distinct()))
+        return item
+    }
+
+    fun removeImported(id: String): Boolean {
+        val current = state()
+        val item = current.imported.firstOrNull { it.id == id } ?: return false
+        Files.deleteIfExists(textureFile(item))
+        save(current.copy(
+            imported = current.imported.filterNot { it.id == id },
+            owned = current.owned - id,
+            equipped = current.equipped.filterValues { it != id },
+            visibility = current.visibility.filterKeys { key -> current.equipped[key] != id }
+        ))
+        return true
+    }
 
     /** "Buying" here is generating the asset: everything in the catalogue is free. */
     fun install(id: String): InstallResult {
         val item = item(id) ?: throw IllegalArgumentException("Unknown cosmetic '$id'")
         textureDir.ensureDir()
-        val file = textureDir.resolve("${item.id}.png")
-        val image = render(item)
-        ImageIO.write(image, "png", file.toFile())
+        val file = textureFile(item)
+        if (!file.exists()) {
+            val image = render(item)
+            ImageIO.write(image, "png", file.toFile())
+        }
         val state = state()
         if (!state.owned.contains(item.id)) save(state.copy(owned = state.owned + item.id))
         return InstallResult(item, file, Files.size(file))
@@ -171,6 +254,17 @@ class Wardrobe(private val paths: LauncherPaths) {
     }
 
     fun textureFile(id: String): Path = textureDir.resolve("$id.png")
+
+    private fun textureFile(item: Item): Path = textureDir.resolve(item.importedFile ?: "${item.id}.png")
+
+    private fun loadedOrRender(item: Item): BufferedImage {
+        val file = textureFile(item)
+        if (file.exists()) {
+            val loaded = runCatching { ImageIO.read(file.toFile()) }.getOrNull()
+            if (loaded != null) return loaded
+        }
+        return render(item)
+    }
 
     /** Copies an installed texture somewhere the user asked for. */
     fun export(id: String, target: Path): Path {

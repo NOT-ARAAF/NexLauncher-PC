@@ -4,11 +4,14 @@ import com.nexlauncher.pc.accounts.AccountStore
 import com.nexlauncher.pc.accounts.DeviceCode
 import com.nexlauncher.pc.accounts.MicrosoftAccount
 import com.nexlauncher.pc.accounts.MsaClient
+import com.nexlauncher.pc.cosmetics.Wardrobe
 import com.nexlauncher.pc.installer.ContentHub
+import com.nexlauncher.pc.installer.ContentKind
 import com.nexlauncher.pc.instances.Instance
 import com.nexlauncher.pc.instances.InstanceStore
 import com.nexlauncher.pc.loaders.FabricInstallResult
 import com.nexlauncher.pc.loaders.FabricLoader
+import com.nexlauncher.pc.loaders.ForgeLoader
 import com.nexlauncher.pc.mc.Account
 import com.nexlauncher.pc.mc.GameLauncher
 import com.nexlauncher.pc.mc.InstallOptions
@@ -44,6 +47,9 @@ class LauncherState(val paths: LauncherPaths = LauncherPaths.default) {
     val settingsStore = SettingsStore(paths)
     val accounts = AccountStore(paths)
     val fabric = FabricLoader(paths)
+    private val forge = ForgeLoader(paths)
+    val wardrobe = Wardrobe(paths)
+    val downloads = DownloadCenter()
     val modrinth = Modrinth()
     private val modpacks = ModpackService(paths, installer, instances)
     val hub = ContentHub(paths, instances, modpacks)
@@ -124,13 +130,27 @@ class LauncherState(val paths: LauncherPaths = LauncherPaths.default) {
         var mergedVersion = meta.id
         var loaderName: String? = null
         var loaderVersion: String? = null
-        if (loader == "fabric") {
-            onStage("Merging the Fabric loader")
-            val result: FabricInstallResult = fabric.install(meta.id, null)
-            mergedVersion = result.versionId
-            loaderName = "fabric"
-            loaderVersion = result.loaderVersion
-            onStage(fabric.describe(result))
+        when (loader) {
+            "fabric" -> {
+                onStage("Merging the Fabric loader")
+                val result: FabricInstallResult = fabric.install(meta.id, null)
+                mergedVersion = result.versionId
+                loaderName = "fabric"
+                loaderVersion = result.loaderVersion
+                onStage(fabric.describe(result))
+            }
+            "forge", "neoforge" -> {
+                val flavour = if (loader == "neoforge") ForgeLoader.Flavour.NEOFORGE else ForgeLoader.Flavour.FORGE
+                onStage("Running the ${flavour.label} installer")
+                val runtimes = JavaFinder.detect(paths)
+                val java = JavaFinder.pick(runtimes, meta.javaMajorVersion)?.executable
+                    ?: Path.of(System.getProperty("java.home"), "bin", if (com.nexlauncher.pc.util.Platform.isWindows) "java.exe" else "java")
+                val result = forge.install(flavour, meta.id, null, java)
+                mergedVersion = result.versionId
+                loaderName = flavour.label.lowercase()
+                loaderVersion = result.loaderVersion
+                onStage(forge.describe(result))
+            }
         }
         return InstallOutcome(mergedVersion, meta.id, loaderName, loaderVersion, report)
     }
@@ -235,6 +255,73 @@ class LauncherState(val paths: LauncherPaths = LauncherPaths.default) {
         fireChanged()
         return report
     }
+
+    // -------------------------------------------------------------------- content
+
+    /** Installs Modrinth content into one instance and records the download for the Downloads screen. */
+    fun installContent(
+        instance: Instance,
+        kind: ContentKind,
+        slug: String,
+        title: String,
+        onStage: (String) -> Unit = {}
+    ): ContentHub.InstallReport {
+        val task = downloads.begin("${kind.label}: $title")
+        return runCatching {
+            hub.install(instance.name, kind, slug, includeDependencies = true) { file, done, total ->
+                downloads.progress(task, file, done, total)
+                onStage(file)
+            }
+        }.onSuccess { report ->
+            downloads.finish(
+                task,
+                "${report.files.size} file(s)" + if (report.dependencies > 0) ", ${report.dependencies} dependenc${if (report.dependencies == 1) "y" else "ies"}" else ""
+            )
+            fireChanged()
+        }.onFailure { error ->
+            downloads.fail(task, error.message ?: "install failed")
+        }.getOrThrow()
+    }
+
+    /** Updates every launcher-installed project in an instance, or one project when [slug] is set. */
+    fun updateContent(instance: Instance, slug: String? = null): List<String> {
+        val task = downloads.begin("Update ${instance.name}${slug?.let { ": $it" } ?: ""}")
+        return runCatching {
+            hub.update(instance.name, slug) { file, done, total -> downloads.progress(task, file, done, total) }
+        }.onSuccess { messages ->
+            downloads.finish(task, "${messages.count { it.contains(" -> ") }} updated")
+            fireChanged()
+        }.onFailure { error ->
+            downloads.fail(task, error.message ?: "update failed")
+        }.getOrThrow()
+    }
+
+    fun removeContent(instance: Instance, slug: String): String {
+        val removed = hub.remove(instance.name, slug)
+        fireChanged()
+        return removed
+    }
+
+    fun installedContent(instance: Instance): List<ContentHub.InstalledItem> = runCatching { hub.installed(instance.name) }.getOrElse { emptyList() }
+
+    // --------------------------------------------------------------------- worlds
+
+    fun worlds(instance: Instance): List<ContentHub.WorldItem> = runCatching { hub.worlds(instance.name) }.getOrElse { emptyList() }
+
+    fun importWorld(instance: Instance, zip: Path, name: String? = null): ContentHub.WorldItem {
+        val task = downloads.begin("Import world ${zip.fileName}")
+        return runCatching { hub.importWorld(instance.name, zip, name) }
+            .onSuccess { downloads.finish(task, it.name) }
+            .onFailure { downloads.fail(task, it.message ?: "import failed") }
+            .getOrThrow()
+            .also { fireChanged() }
+    }
+
+    fun exportWorld(instance: Instance, world: String, output: Path): Path =
+        hub.exportWorld(instance.name, world, output).also { fireChanged() }
+
+    fun deleteWorld(instance: Instance, world: String): Boolean =
+        hub.deleteWorld(instance.name, world).also { fireChanged() }
 
     // ---------------------------------------------------------------------- auth
 

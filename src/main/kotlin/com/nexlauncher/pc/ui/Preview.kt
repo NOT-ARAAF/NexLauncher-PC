@@ -1,5 +1,6 @@
 package com.nexlauncher.pc.ui
 
+import com.nexlauncher.pc.installer.ContentKind
 import com.nexlauncher.pc.util.LauncherPaths
 import java.awt.Component
 import java.awt.Container
@@ -35,10 +36,17 @@ object Preview {
             val open: (String) -> Unit = {}
             val screens = linkedMapOf<String, Screen>(
                 "home" to HomePanel(state, open),
+                "play" to PlayPanel(state, open),
                 "versions" to VersionsPanel(state, open),
-                "instances" to InstancesPanel(state),
-                "installer" to InstallerPanel(state),
+                "mods" to ContentPanel(state, ContentKind.MOD, open),
+                "modpacks" to ContentPanel(state, ContentKind.MODPACK, open),
+                "resourcepacks" to ContentPanel(state, ContentKind.RESOURCE_PACK, open),
+                "shaders" to ContentPanel(state, ContentKind.SHADER, open),
+                "worlds" to WorldsPanel(state),
+                "cosmetics" to CosmeticsPanel(state, open),
+                "wardrobe" to WardrobePanel(state, open),
                 "accounts" to AccountsPanel(state),
+                "downloads" to DownloadsPanel(state),
                 "settings" to SettingsPanel(state),
                 "logs" to LogsPanel(state)
             )
@@ -48,11 +56,17 @@ object Preview {
                 ImageIO.write(render(panel), "png", file)
                 println("wrote ${file.path}")
             }
+
+            // The whole window inside the frame: rail, top bar and the home screen.
+            val body = LauncherBody(state)
+            val window = File(out, "window-home.png")
+            ImageIO.write(render(body, 1232, 780), "png", window)
+            println("wrote ${window.path}")
         }
         kotlin.system.exitProcess(0)
     }
 
-    private fun render(panel: JComponent, width: Int = 1100, height: Int = 760): BufferedImage {
+    private fun render(panel: JComponent, width: Int = 1232, height: Int = 740): BufferedImage {
         val host = JPanel().apply {
             background = Palette.background
             layout = java.awt.BorderLayout()

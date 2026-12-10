@@ -2,6 +2,28 @@
 
 Version numbers follow the engine version. Dates are release dates.
 
+## 0.3.0 — 10 December 2026
+
+**The window looks like a modern client launcher.**
+
+- The window is now drawn by the launcher itself: a custom title bar with minimise, maximise and
+  close, a resizable frame drawn by hand, and a 68 px icon rail with code-drawn glyphs.
+- New Home dashboard: a hero banner with the selected instance, four status cards (version, mods,
+  memory, files verified), a version tile grid and the live console.
+- New Play screen: instance cards with the per-instance settings beside them (memory, Java, preset).
+- New Downloads screen: a live task list that refreshes while files download.
+- The mod and content browser puts the search row at the top of the panel.
+- Deeper palette, softer cards and a consistent component set (`Chrome.kt`, `UiKit.kt`).
+- Sections that were placeholders are gone: Instances and Installer merged into Play and the content
+  browser.
+- 36 tests still pass.
+- Windows package rebuilt by the same CI job: `NexLauncher-0.3.0-windows-x64.zip`.
+
+### Separate download: in-game HUD
+
+- HUD mod 1.2.0 for Fabric 1.20.1: FPS, CPS, keystrokes, coordinates, armour, potions, ping, memory,
+  server info, waypoints, a clock and a toggle-all key, with three layouts and a drag editor.
+
 ## 0.2.0 — 9 December 2026
 
 **The engine now has a window.**

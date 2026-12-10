@@ -3,29 +3,52 @@ package com.nexlauncher.pc.ui
 import com.nexlauncher.pc.instances.Instance
 import com.nexlauncher.pc.mc.LaunchResult
 import java.awt.BorderLayout
+import java.awt.Component
 import java.awt.Dimension
+import java.awt.Font
+import java.awt.GridLayout
 import javax.swing.Box
 import javax.swing.BoxLayout
+import javax.swing.JComponent
+import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JTextArea
 import javax.swing.SwingUtilities
 import javax.swing.border.EmptyBorder
 
-/** Landing screen: one obvious Play button, then the state of the things it needs. */
+/**
+ * Dashboard: one large launch banner, the state of the account, the game files and the
+ * downloads, then a row of installed versions and the live console.
+ *
+ * The banner reads the selected instance from the engine; nothing on this screen is a mock.
+ */
 class HomePanel(app: LauncherState, private val openScreen: (String) -> Unit) : Screen(app) {
 
-    private val instanceCombo = combo(listOf<String>())
-    private val metaLabel = caption("No instance yet")
-    private val memoryValue = statValue()
-    private val javaValue = statValue()
-    private val filesValue = statValue()
-    private val statusLabel = caption("Ready")
+    private val heroTitle = JLabel("No version yet").apply {
+        font = font(30, Font.BOLD)
+        foreground = Palette.text
+    }
+    private val heroSub = caption("Install a version to begin.")
+    private val heroPill = Pill("SETUP", Palette.warning)
+    private val launchButton = NexButton("LAUNCH GAME", primary = true) { play() }.apply {
+        font = font(17, Font.BOLD)
+        preferredSize = Dimension(230, 56)
+        maximumSize = Dimension(230, 56)
+    }
+    private val launchStatus = caption("")
     private val progress = progressBar().apply { isVisible = false }
-    private val playButton = NexButton("Play", primary = true) { play() }
-    private val console = JTextArea(6, 40).apply {
+
+    private val accountValue = cardValue("Offline")
+    private val memoryValue = cardValue("—")
+    private val filesValue = cardValue("—")
+    private val javaValue = cardValue("—")
+    private val downloadValue = cardValue("0")
+
+    private val versionRow = JPanel(GridLayout(1, 3, 14, 0)).apply { isOpaque = false }
+    private val console = JTextArea(4, 40).apply {
         isEditable = false
         font = font(11)
-        background = Palette.surfaceHigh
+        background = Palette.surface
         foreground = Palette.muted
         border = EmptyBorder(8, 10, 8, 10)
         lineWrap = true
@@ -34,145 +57,214 @@ class HomePanel(app: LauncherState, private val openScreen: (String) -> Unit) : 
 
     init {
         background = Palette.background
-        border = EmptyBorder(24, 28, 24, 28)
+        border = EmptyBorder(18, 26, 18, 26)
 
-        val header = JPanel().apply {
-            isOpaque = false
-            layout = BoxLayout(this, BoxLayout.X_AXIS)
-            add(logoMark(40))
-            add(Box.createHorizontalStrut(12))
-            add(vertical(heading("NexLauncher", 22), caption("Minecraft: Java Edition launcher for Windows")))
-            add(Box.createHorizontalGlue())
-            add(NexButton("Versions") { openScreen("versions") })
-            add(Box.createHorizontalStrut(8))
-            add(NexButton("Settings") { openScreen("settings") })
+        val hero = HeroBanner().apply {
+            maximumSize = Dimension(Int.MAX_VALUE, 208)
+            preferredSize = Dimension(800, 208)
+            add(
+                JPanel(BorderLayout()).apply {
+                    isOpaque = false
+                    add(
+                        JPanel().apply {
+                            isOpaque = false
+                            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+                            add(horizontal(caption("MINECRAFT: JAVA EDITION"), heroPill))
+                            add(Box.createVerticalStrut(10))
+                            heroTitle.alignmentX = Component.LEFT_ALIGNMENT
+                            add(heroTitle)
+                            heroSub.alignmentX = Component.LEFT_ALIGNMENT
+                            add(heroSub)
+                            add(Box.createVerticalGlue())
+                        },
+                        BorderLayout.CENTER
+                    )
+                    add(
+                        JPanel().apply {
+                            isOpaque = false
+                            layout = BoxLayout(this, BoxLayout.Y_AXIS)
+                            launchButton.alignmentX = Component.CENTER_ALIGNMENT
+                            add(launchButton)
+                            add(Box.createVerticalStrut(8))
+                            launchStatus.alignmentX = Component.CENTER_ALIGNMENT
+                            add(launchStatus)
+                            add(Box.createVerticalStrut(6))
+                            progress.alignmentX = Component.CENTER_ALIGNMENT
+                            progress.maximumSize = Dimension(230, 16)
+                            progress.preferredSize = Dimension(230, 16)
+                            add(progress)
+                        },
+                        BorderLayout.EAST
+                    )
+                }
+            )
         }
 
-        val hero = Card(18, Palette.surfaceHigh, Palette.border, 22).apply {
-            add(caption("PLAY"))
-            add(spacer(6))
-            instanceCombo.maximumSize = Dimension(460, 32)
-            instanceCombo.alignmentX = LEFT_ALIGNMENT
-            add(instanceCombo)
-            add(spacer(6))
-            metaLabel.alignmentX = LEFT_ALIGNMENT
-            add(metaLabel)
-            add(spacer(16))
-            add(javax.swing.JPanel(java.awt.GridLayout(1, 3, 24, 0)).apply {
-                isOpaque = false
-                add(stat("MEMORY", memoryValue))
-                add(stat("JAVA", javaValue))
-                add(stat("GAME FILES", filesValue))
-                alignmentX = java.awt.Component.LEFT_ALIGNMENT
-                maximumSize = Dimension(520, 44)
-            })
-            add(spacer(18))
-            playButton.alignmentX = LEFT_ALIGNMENT
-            playButton.preferredSize = Dimension(220, 42)
-            playButton.maximumSize = Dimension(220, 42)
-            add(playButton)
-            add(spacer(10))
-            statusLabel.alignmentX = LEFT_ALIGNMENT
-            add(statusLabel)
-            add(spacer(6))
-            progress.alignmentX = LEFT_ALIGNMENT
-            add(progress)
+        val stats = JPanel(GridLayout(1, 4, 14, 0)).apply {
+            isOpaque = false
+            add(statCard("ACCOUNT", accountValue, "Microsoft sign-in") { openScreen("accounts") })
+            add(statCard("MEMORY", memoryValue, "Allocated to the game") { openScreen("play") })
+            add(statCard("JAVA", javaValue, "Runtime found on this PC") { openScreen("settings") })
+            add(statCard("GAME FILES", filesValue, "Minecraft files on disk") { openScreen("versions") })
+        }
+
+        val versionsCard = Card(16, Palette.surface, Palette.border, 16).apply {
+            add(horizontal(subheading("Your versions", 14), glue(), NexButton("All versions", compact = true) { openScreen("versions") }))
+            add(spacer(12))
+            versionRow.alignmentX = Component.LEFT_ALIGNMENT
+            versionRow.maximumSize = Dimension(Int.MAX_VALUE, 118)
+            add(versionRow)
         }
 
         val consoleCard = Card(16, Palette.surface, Palette.border, 12).apply {
-            add(horizontal(subheading("Console", 13), NexButton("Clear", compact = true) { console.text = "" }))
+            add(
+                horizontal(
+                    subheading("Console", 13),
+                    glue(),
+                    NexButton("Logs", compact = true) { openScreen("logs") },
+                    NexButton("Clear", compact = true) { console.text = "" }
+                )
+            )
             add(spacer(8))
-            console.alignmentX = LEFT_ALIGNMENT
-            val consoleScroll = scroll(console)
-            consoleScroll.maximumSize = Dimension(Int.MAX_VALUE, 170)
-            consoleScroll.preferredSize = Dimension(600, 150)
-            add(consoleScroll)
+            val scroll = scroll(console)
+            scroll.maximumSize = Dimension(Int.MAX_VALUE, 120)
+            scroll.preferredSize = Dimension(600, 110)
+            scroll.alignmentX = Component.LEFT_ALIGNMENT
+            add(scroll)
         }
 
-        consoleCard.maximumSize = Dimension(Int.MAX_VALUE, 240)
-        val left = JPanel().apply {
+        val content = JPanel().apply {
             isOpaque = false
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
-            add(hero)
-            add(spacer(14))
-            add(consoleCard)
+            listOf(hero, spacer(14), stats, spacer(14), versionsCard, spacer(14), consoleCard).forEach {
+                it.alignmentX = Component.LEFT_ALIGNMENT
+                add(it)
+            }
             add(Box.createVerticalGlue())
         }
 
-        add(header, BorderLayout.NORTH)
-        add(left, BorderLayout.CENTER)
-
-        instanceCombo.addActionListener {
-            val name = instanceCombo.selectedItem as? String
-            if (name != null && name != app.selectedInstance) {
-                app.select(name)
-                refresh()
-            }
-        }
+        add(scroll(content), BorderLayout.CENTER)
         app.onChange { refresh() }
     }
 
-    private fun statValue() = caption("—", Palette.text, 14)
+    private fun cardValue(text: String): JLabel = JLabel(text).apply {
+        font = font(17, Font.BOLD)
+        foreground = Palette.text
+    }
 
-    private fun stat(title: String, value: javax.swing.JLabel): javax.swing.JPanel = javax.swing.JPanel().apply {
-        isOpaque = false
-        layout = BoxLayout(this, BoxLayout.Y_AXIS)
-        alignmentX = java.awt.Component.LEFT_ALIGNMENT
-        add(caption(title, Palette.muted, 10))
+    private fun statCard(title: String, value: JLabel, hint: String, open: () -> Unit): JComponent = Card(14, Palette.surface, Palette.border, 16).apply {
+        maximumSize = Dimension(Int.MAX_VALUE, 104)
+        add(caption(title))
+        add(spacer(4))
+        value.alignmentX = Component.LEFT_ALIGNMENT
         add(value)
+        add(spacer(4))
+        add(caption(hint, Palette.muted, 11))
+        cursor = java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR)
+        addMouseListener(object : java.awt.event.MouseAdapter() {
+            override fun mouseClicked(e: java.awt.event.MouseEvent) = open()
+        })
     }
 
     override fun refresh() {
         val all = app.instanceList()
         val current = app.currentInstance()
-
-        val names = all.map { it.name }
-        val currentItems = (0 until instanceCombo.itemCount).map { instanceCombo.getItemAt(it) }
-        if (currentItems != names) {
-            val previous = instanceCombo.selectedItem as? String
-            instanceCombo.removeAllItems()
-            names.forEach { instanceCombo.addItem(it) }
-            if (previous in names) instanceCombo.selectedItem = previous
-        }
-        if (current != null && instanceCombo.selectedItem != current.name) instanceCombo.selectedItem = current.name
-
         val account = app.account()
+        val java = app.javaRuntimes().firstOrNull()
+
+        accountValue.text = account?.name ?: "Offline"
+        accountValue.foreground = if (account == null) Palette.muted else Palette.accent
+        javaValue.text = java?.let { "Java ${it.major}" } ?: "Not found"
+        javaValue.foreground = if (java == null) Palette.warning else Palette.text
+        downloadValue.text = app.downloads.active().toString()
+
         if (current == null) {
-            metaLabel.text = "No instance yet. Install a version, then create one."
+            heroTitle.text = "No version yet"
+            heroSub.text = "Open Versions, download Minecraft, then launch it from here."
+            heroPill.text = "SETUP"
+            heroPill.foreground = Palette.warning
+            launchButton.isEnabled = false
+            launchStatus.text = "Nothing installed"
             memoryValue.text = "—"
             filesValue.text = "—"
-            javaValue.text = app.javaRuntimes().firstOrNull()?.let { "Java ${it.major}" } ?: "Not found"
-            playButton.isEnabled = false
-            statusLabel.text = "Start with Versions → install a release."
-            statusLabel.foreground = Palette.muted
         } else {
-            metaLabel.text = describe(current)
-            memoryValue.text = "${current.memoryMb} MB"
-            filesValue.text = if (app.installer.localMeta(current.versionId) == null) "Not installed" else "Ready"
-            javaValue.text = app.javaRuntimes().firstOrNull()?.let { "Java ${it.major}" } ?: "Not found"
-            playButton.isEnabled = true
-            statusLabel.text = if (account == null) {
-                "Offline mode. Sign in on the Accounts screen for online play."
-            } else {
-                "Signed in as ${account.name}."
+            heroTitle.text = "Minecraft ${current.baseVersion}"
+            heroSub.text = buildString {
+                append(current.name)
+                current.loader?.let { append("  ·  ${it.replaceFirstChar { c -> c.uppercase() }} ${current.loaderVersion ?: ""}".trimEnd()) }
+                append("  ·  ${current.memoryMb} MB")
             }
-            statusLabel.foreground = Palette.muted
+            val installed = app.installer.localMeta(current.versionId) != null
+            heroPill.text = if (installed) "READY" else "NOT INSTALLED"
+            heroPill.foreground = if (installed) Palette.accent else Palette.warning
+            launchButton.isEnabled = installed
+            launchStatus.text = when {
+                !installed -> "This version is not on disk yet"
+                account == null -> "Offline mode — sign in for servers"
+                else -> "Signed in as ${account.name}"
+            }
+            memoryValue.text = "${current.memoryMb} MB"
+            filesValue.text = if (installed) "Ready" else "Missing"
+            filesValue.foreground = if (installed) Palette.text else Palette.warning
         }
+
+        rebuildVersions(all, current)
+        accountValue.repaint()
     }
 
-    private fun describe(instance: Instance): String = buildString {
-        append("Minecraft ${instance.baseVersion}")
-        instance.loader?.let { append("  ·  $it ${instance.loaderVersion ?: ""}".trimEnd()) }
-        instance.lastPlayed?.let { append("  ·  last played ${it.take(16).replace('T', ' ')}") }
+    private fun rebuildVersions(all: List<Instance>, current: Instance?) {
+        versionRow.removeAll()
+        val shown = all.take(3)
+        if (shown.isEmpty()) {
+            versionRow.add(
+                JPanel(BorderLayout()).apply {
+                    isOpaque = false
+                    add(caption("No version installed. Open Versions and download one."), BorderLayout.WEST)
+                }
+            )
+        } else {
+            shown.forEach { instance -> versionRow.add(versionTile(instance, instance.name == current?.name)) }
+        }
+        if (shown.size in 1..2) {
+            repeat(3 - shown.size) { versionRow.add(JPanel().apply { isOpaque = false }) }
+        }
+        versionRow.revalidate()
+        versionRow.repaint()
+    }
+
+    private fun versionTile(instance: Instance, selected: Boolean): JComponent = JPanel(BorderLayout()).apply {
+        isOpaque = false
+        val card = Card(12, if (selected) Palette.accentSoft else Palette.surfaceHigh, if (selected) Palette.accent else Palette.border, 14).apply {
+            maximumSize = Dimension(Int.MAX_VALUE, 104)
+            add(
+                JLabel("Minecraft ${instance.baseVersion}").apply {
+                    font = font(15, Font.BOLD)
+                    foreground = Palette.text
+                }
+            )
+            add(spacer(2))
+            add(caption(instance.name, Palette.muted, 11))
+            add(spacer(8))
+            add(
+                horizontal(
+                    NexButton("Play", primary = true, compact = true) {
+                        app.select(instance.name)
+                        play()
+                    },
+                    NexButton("Open", compact = true) { app.openFolder(app.instances.pathsFor(instance.name).root) }
+                )
+            )
+        }
+        add(card, BorderLayout.CENTER)
     }
 
     private fun play() {
         val instance = app.currentInstance() ?: return
-        playButton.isEnabled = false
+        launchButton.isEnabled = false
         progress.isVisible = true
         progress.isIndeterminate = true
-        statusLabel.text = "Starting ${instance.name}…"
-        statusLabel.foreground = Palette.accent
+        launchStatus.text = "Starting ${instance.name}…"
+        launchStatus.foreground = Palette.accent
         append("Launching ${instance.name} (${instance.versionId})")
         background(
             work = {
@@ -181,11 +273,11 @@ class HomePanel(app: LauncherState, private val openScreen: (String) -> Unit) : 
             done = { result ->
                 progress.isVisible = false
                 progress.isIndeterminate = false
-                playButton.isEnabled = true
+                launchButton.isEnabled = true
                 result.onSuccess { report -> reportSummary(report) }
                 result.onFailure { error ->
-                    statusLabel.text = "Launch failed: ${error.message}"
-                    statusLabel.foreground = Palette.danger
+                    launchStatus.text = "Launch failed: ${error.message}"
+                    launchStatus.foreground = Palette.danger
                     append("error: ${error.message}")
                 }
             }
@@ -193,19 +285,16 @@ class HomePanel(app: LauncherState, private val openScreen: (String) -> Unit) : 
     }
 
     private fun reportSummary(result: LaunchResult) {
-        when {
-            result.exitCode == 0 && result.crashReport == null -> {
-                statusLabel.text = "Game closed after ${"%.1f".format(result.seconds)}s."
-                statusLabel.foreground = Palette.muted
-                append("Game exited cleanly (${"%.1f".format(result.seconds)}s). Log: ${result.logFile}")
-            }
-            else -> {
-                statusLabel.text = "The game stopped with code ${result.exitCode}."
-                statusLabel.foreground = Palette.danger
-                append("exit code ${result.exitCode} after ${"%.1f".format(result.seconds)}s")
-                result.crashReport?.let { append("Crash report: $it") }
-                result.crashLines.take(6).forEach { append("  $it") }
-            }
+        if (result.exitCode == 0 && result.crashReport == null) {
+            launchStatus.text = "Game closed after ${"%.1f".format(result.seconds)}s"
+            launchStatus.foreground = Palette.muted
+            append("Game exited cleanly (${"%.1f".format(result.seconds)}s). Log: ${result.logFile}")
+        } else {
+            launchStatus.text = "The game stopped with code ${result.exitCode}"
+            launchStatus.foreground = Palette.danger
+            append("exit code ${result.exitCode} after ${"%.1f".format(result.seconds)}s")
+            result.crashReport?.let { append("Crash report: $it") }
+            result.crashLines.take(6).forEach { append("  $it") }
         }
     }
 

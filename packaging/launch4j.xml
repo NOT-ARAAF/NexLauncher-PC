@@ -1,7 +1,7 @@
 <launch4jConfig>
   <dontWrapJar>true</dontWrapJar>
   <headerType>gui</headerType>
-  <jar>app/nexlauncher-0.2.0.jar</jar>
+  <jar>app/nexlauncher-0.3.0.jar</jar>
   <outfile>../NexLauncher/NexLauncher.exe</outfile>
   <errTitle>NexLauncher</errTitle>
   <cmdLine></cmdLine>
@@ -14,7 +14,7 @@
   <icon>../branding/nexlauncher-logo.ico</icon>
   <classPath>
     <mainClass>com.nexlauncher.pc.MainKt</mainClass>
-    <cp>app/nexlauncher-0.2.0.jar</cp>
+    <cp>app/nexlauncher-0.3.0.jar</cp>
     <cp>app/kotlin-stdlib-1.9.24.jar</cp>
     <cp>app/annotations-13.0.jar</cp>
   </classPath>

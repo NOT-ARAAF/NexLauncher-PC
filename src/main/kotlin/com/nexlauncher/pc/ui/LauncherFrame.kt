@@ -1,50 +1,73 @@
 package com.nexlauncher.pc.ui
 
+import com.nexlauncher.pc.installer.ContentKind
 import com.nexlauncher.pc.util.VersionInfo
-import java.awt.BasicStroke
 import java.awt.BorderLayout
 import java.awt.CardLayout
-import java.awt.Cursor
+import java.awt.Component
 import java.awt.Dimension
-import java.awt.Graphics
-import java.awt.Graphics2D
-import java.awt.RenderingHints
-import java.awt.event.MouseAdapter
-import java.awt.event.MouseEvent
+import java.awt.Font
 import javax.swing.Box
 import javax.swing.BoxLayout
-import javax.swing.JButton
 import javax.swing.JFrame
+import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.UIManager
 import javax.swing.border.EmptyBorder
 
 /**
- * The window: a fixed sidebar, one screen at a time and a status bar that always shows
- * the Java runtime, the account and the installed version.
+ * The inside of the window: a narrow icon rail on the left, a top bar with the account and
+ * the download count, and one screen at a time.
+ *
+ * It is a plain panel, not a frame, so the preview renderer can paint it without a display.
  */
-class LauncherFrame(val state: LauncherState) : JFrame("NexLauncher — Minecraft: Java Edition") {
+class LauncherBody(val state: LauncherState) : JPanel(BorderLayout()) {
+
+    private class Section(val key: String, val label: String, val glyph: Glyph, val group: Int)
+
+    private val sections = listOf(
+        Section("home", "Home", Glyph.HOME, 1),
+        Section("play", "Play", Glyph.PLAY, 1),
+        Section("versions", "Versions", Glyph.VERSIONS, 1),
+        Section("mods", "Mods", Glyph.MODS, 2),
+        Section("modpacks", "Modpacks", Glyph.MODPACKS, 2),
+        Section("resourcepacks", "Resource Packs", Glyph.PACKS, 2),
+        Section("shaders", "Shaders", Glyph.SHADERS, 2),
+        Section("worlds", "Worlds", Glyph.WORLDS, 2),
+        Section("cosmetics", "Cosmetics", Glyph.COSMETICS, 3),
+        Section("wardrobe", "Wardrobe", Glyph.WARDROBE, 3),
+        Section("accounts", "Accounts", Glyph.ACCOUNT, 3),
+        Section("downloads", "Downloads", Glyph.DOWNLOADS, 4),
+        Section("settings", "Settings", Glyph.SETTINGS, 4)
+    )
 
     private val cards = JPanel(CardLayout())
-    private val nav = LinkedHashMap<String, NavButton>()
     private val screens = LinkedHashMap<String, Screen>()
-    private val javaStatus = caption("Java: checking…")
-    private val accountStatus = caption("Account: offline")
-    private val versionStatus = caption("v${VersionInfo.version}")
+    private val railButtons = LinkedHashMap<String, RailButton>()
+    private val pageTitle = JLabel("Home").apply {
+        font = font(16, Font.BOLD)
+        foreground = Palette.text
+    }
+    val accountChip = AccountChip { show("accounts") }
+    private val downloadPill = Pill("Downloads", Palette.muted)
 
     init {
-        defaultCloseOperation = EXIT_ON_CLOSE
-        minimumSize = Dimension(1024, 680)
-        size = Dimension(1200, 800)
-        setLocationRelativeTo(null)
-        contentPane.background = Palette.background
+        isOpaque = true
+        background = Palette.background
 
-        val open: (String) -> Unit = { name -> show(name) }
+        val open: (String) -> Unit = { show(it) }
         screens["home"] = HomePanel(state, open)
+        screens["play"] = PlayPanel(state, open)
         screens["versions"] = VersionsPanel(state, open)
-        screens["instances"] = InstancesPanel(state)
-        screens["installer"] = InstallerPanel(state)
+        screens["mods"] = ContentPanel(state, ContentKind.MOD, open)
+        screens["modpacks"] = ContentPanel(state, ContentKind.MODPACK, open)
+        screens["resourcepacks"] = ContentPanel(state, ContentKind.RESOURCE_PACK, open)
+        screens["shaders"] = ContentPanel(state, ContentKind.SHADER, open)
+        screens["worlds"] = WorldsPanel(state)
+        screens["cosmetics"] = CosmeticsPanel(state, open)
+        screens["wardrobe"] = WardrobePanel(state, open)
         screens["accounts"] = AccountsPanel(state)
+        screens["downloads"] = DownloadsPanel(state)
         screens["settings"] = SettingsPanel(state)
         screens["logs"] = LogsPanel(state)
 
@@ -56,39 +79,133 @@ class LauncherFrame(val state: LauncherState) : JFrame("NexLauncher — Minecraf
             cards.add(panel, name)
         }
 
-        val sidebar = JPanel().apply {
+        val rail = JPanel().apply {
             isOpaque = true
-            background = Palette.surface
+            background = Palette.rail
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
-            border = EmptyBorder(22, 14, 18, 14)
-            preferredSize = Dimension(212, 0)
-            add(horizontal(logoMark(34), subheading("NexLauncher", 16)))
-            add(spacer(6))
-            add(padded(caption("Minecraft: Java Edition")))
-            add(spacer(22))
-            listOf(
-                "home" to "Home",
-                "versions" to "Versions",
-                "instances" to "Instances",
-                "installer" to "Installer",
-                "accounts" to "Accounts",
-                "logs" to "Logs",
-                "settings" to "Settings"
-            ).forEach { (key, label) ->
-                val button = NavButton(label) { show(key) }
-                nav[key] = button
+            border = EmptyBorder(14, 8, 12, 8)
+            preferredSize = Dimension(68, 0)
+            minimumSize = Dimension(68, 0)
+            add(
+                JPanel(BorderLayout()).apply {
+                    isOpaque = false
+                    maximumSize = Dimension(52, 40)
+                    alignmentX = Component.CENTER_ALIGNMENT
+                    add(logoMark(30), BorderLayout.CENTER)
+                }
+            )
+            add(Box.createVerticalStrut(12))
+            var group = sections.first().group
+            sections.forEach { section ->
+                if (section.group != group) {
+                    add(railGap())
+                    group = section.group
+                }
+                val button = RailButton(section.glyph, section.label) { show(section.key) }
+                railButtons[section.key] = button
                 add(button)
-                add(Box.createVerticalStrut(4))
+                add(Box.createVerticalStrut(2))
             }
             add(Box.createVerticalGlue())
-            add(padded(caption("Engine and window are one program. Every command in the console is the same engine.")))
+            add(
+                JPanel(BorderLayout()).apply {
+                    isOpaque = false
+                    maximumSize = Dimension(52, 20)
+                    alignmentX = Component.CENTER_ALIGNMENT
+                    add(caption("v${VersionInfo.version}", Palette.muted, 10), BorderLayout.CENTER)
+                }
+            )
         }
+
+        val topBar = JPanel(BorderLayout()).apply {
+            isOpaque = true
+            background = Palette.background
+            border = EmptyBorder(10, 26, 10, 22)
+            preferredSize = Dimension(0, 58)
+            add(
+                JPanel().apply {
+                    isOpaque = false
+                    layout = BoxLayout(this, BoxLayout.X_AXIS)
+                    pageTitle.alignmentY = Component.CENTER_ALIGNMENT
+                    add(pageTitle)
+                },
+                BorderLayout.WEST
+            )
+            add(
+                JPanel().apply {
+                    isOpaque = false
+                    layout = BoxLayout(this, BoxLayout.X_AXIS)
+                    add(downloadPill)
+                    add(Box.createHorizontalStrut(8))
+                    add(NexButton("Logs", compact = true) { show("logs") })
+                    add(Box.createHorizontalStrut(10))
+                    add(accountChip)
+                },
+                BorderLayout.EAST
+            )
+        }
+
+        add(rail, BorderLayout.WEST)
+        add(
+            JPanel(BorderLayout()).apply {
+                isOpaque = true
+                background = Palette.background
+                add(topBar, BorderLayout.NORTH)
+                add(cards, BorderLayout.CENTER)
+            },
+            BorderLayout.CENTER
+        )
+
+        state.onChange { updateStatus() }
+        updateStatus()
+        show("home")
+    }
+
+    fun show(name: String) {
+        railButtons.forEach { (key, button) -> button.active = key == name }
+        (cards.layout as CardLayout).show(cards, name)
+        pageTitle.text = sections.firstOrNull { it.key == name }?.label
+            ?: name.replaceFirstChar { it.uppercase() }
+        screens[name]?.refresh()
+    }
+
+    fun updateStatus() {
+        val account = state.account()
+        accountChip.playerName = account?.name ?: "Offline"
+        accountChip.signedIn = account != null
+        val active = state.downloads.active()
+        downloadPill.text = if (active > 0) "$active downloading" else "Downloads"
+        downloadPill.foreground = if (active > 0) Palette.accent else Palette.muted
+    }
+}
+
+/**
+ * The window: a custom title bar, [LauncherBody] and a status bar.
+ *
+ * The frame has no platform decoration. [TitleBar] draws the title bar and
+ * [installResize] adds edge resizing, so the whole window is dark, like the content.
+ */
+class LauncherFrame(val state: LauncherState) : JFrame("NexLauncher") {
+
+    private val body = LauncherBody(state)
+    private val javaStatus = caption("Java: checking…")
+    private val accountStatus = caption("Account: offline")
+    private val versionStatus = caption("v${VersionInfo.version}")
+
+    init {
+        defaultCloseOperation = EXIT_ON_CLOSE
+        setUndecorated(true)
+        minimumSize = Dimension(1140, 780)
+        size = Dimension(1300, 860)
+        setLocationRelativeTo(null)
+        background = Palette.background
 
         val statusBar = JPanel().apply {
             isOpaque = true
-            background = Palette.surface
+            background = Palette.rail
             layout = BoxLayout(this, BoxLayout.X_AXIS)
-            border = EmptyBorder(8, 16, 8, 16)
+            border = EmptyBorder(6, 24, 6, 20)
+            preferredSize = Dimension(0, 28)
             add(caption("Home: ${state.paths.home}", Palette.muted, 11))
             add(Box.createHorizontalGlue())
             add(javaStatus)
@@ -98,86 +215,27 @@ class LauncherFrame(val state: LauncherState) : JFrame("NexLauncher — Minecraf
             add(versionStatus)
         }
 
-        add(sidebar, BorderLayout.WEST)
-        add(cards, BorderLayout.CENTER)
+        contentPane.layout = BorderLayout()
+        add(TitleBar(this), BorderLayout.NORTH)
+        add(body, BorderLayout.CENTER)
         add(statusBar, BorderLayout.SOUTH)
 
+        installResize(this)
         state.onChange { updateStatus() }
         updateStatus()
-        show("home")
     }
 
-    private fun padded(component: javax.swing.JComponent): javax.swing.JComponent = JPanel().apply {
-        isOpaque = false
-        layout = BorderLayout()
-        border = EmptyBorder(0, 8, 0, 8)
-        add(component)
-    }
-
-    fun show(name: String) {
-        nav.forEach { (key, button) -> button.active = key == name }
-        (cards.layout as CardLayout).show(cards, name)
-        screens[name]?.refresh()
-    }
+    fun show(name: String) = body.show(name)
 
     private fun updateStatus() {
         val runtime = runCatching { state.javaRuntimes().firstOrNull() }.getOrNull()
         javaStatus.text = runtime?.let { "Java ${it.major} · ${it.vmVendor}" } ?: "Java: not found"
         javaStatus.foreground = if (runtime == null) Palette.warning else Palette.muted
-        accountStatus.text = state.account()?.let { "Account: ${it.name}" } ?: "Account: offline"
+
+        val account = state.account()
+        accountStatus.text = account?.let { "Account: ${it.name}" } ?: "Account: offline"
         versionStatus.text = "v${VersionInfo.version}"
-    }
-
-    private class NavButton(label: String, onClick: () -> Unit) : JButton(label) {
-        var active: Boolean = false
-            set(value) {
-                field = value
-                foreground = if (value) Palette.accent else Palette.muted
-                repaint()
-            }
-        private var hover = false
-
-        init {
-            isOpaque = false
-            isContentAreaFilled = false
-            isBorderPainted = false
-            isFocusPainted = false
-            font = font(13, java.awt.Font.BOLD)
-            foreground = Palette.muted
-            horizontalAlignment = LEFT
-            cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-            border = EmptyBorder(10, 14, 10, 14)
-            maximumSize = Dimension(Int.MAX_VALUE, 38)
-            alignmentX = LEFT_ALIGNMENT
-            addActionListener { onClick() }
-            addMouseListener(object : MouseAdapter() {
-                override fun mouseEntered(e: MouseEvent) {
-                    hover = true
-                    repaint()
-                }
-
-                override fun mouseExited(e: MouseEvent) {
-                    hover = false
-                    repaint()
-                }
-            })
-        }
-
-        override fun paintComponent(g: Graphics) {
-            val g2 = g.create() as Graphics2D
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            if (active || hover) {
-                g2.color = if (active) Palette.surfaceHigh.brighter() else Palette.surfaceHigh
-                g2.fillRoundRect(0, 0, width, height, 10, 10)
-            }
-            if (active) {
-                g2.color = Palette.accent
-                g2.stroke = BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
-                g2.drawLine(0, height / 2 - 8, 0, height / 2 + 8)
-            }
-            g2.dispose()
-            super.paintComponent(g)
-        }
+        body.updateStatus()
     }
 
     companion object {
@@ -185,7 +243,6 @@ class LauncherFrame(val state: LauncherState) : JFrame("NexLauncher — Minecraf
         fun installLook() {
             System.setProperty("awt.useSystemAAFontSettings", "on")
             System.setProperty("swing.aatext", "true")
-            // Nimbus reads these when the LAF installs, so set them first.
             UIManager.put("nimbusBase", Palette.surfaceHigh)
             UIManager.put("nimbusBlueGrey", Palette.border)
             UIManager.put("nimbusLightBackground", Palette.surfaceHigh)
@@ -221,7 +278,7 @@ class LauncherFrame(val state: LauncherState) : JFrame("NexLauncher — Minecraf
 
 /** Starts the desktop window. Called when NexLauncher runs without a CLI command. */
 fun launchGui() {
-    com.nexlauncher.pc.ui.LauncherFrame.installLook()
+    LauncherFrame.installLook()
     javax.swing.SwingUtilities.invokeLater {
         try {
             LauncherFrame(LauncherState()).isVisible = true
