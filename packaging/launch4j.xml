@@ -11,7 +11,7 @@
   <stayAlive>false</stayAlive>
   <restartOnCrash>false</restartOnCrash>
   <manifest></manifest>
-  <icon>branding/nexlauncher-logo.ico</icon>
+  <icon>../branding/nexlauncher-logo.ico</icon>
   <classPath>
     <mainClass>com.nexlauncher.pc.MainKt</mainClass>
     <cp>app/nexlauncher-0.2.0.jar</cp>
