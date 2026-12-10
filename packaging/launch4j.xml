@@ -2,7 +2,7 @@
   <dontWrapJar>true</dontWrapJar>
   <headerType>gui</headerType>
   <jar>app/nexlauncher-0.2.0.jar</jar>
-  <outfile>NexLauncher/NexLauncher.exe</outfile>
+  <outfile>../NexLauncher/NexLauncher.exe</outfile>
   <errTitle>NexLauncher</errTitle>
   <cmdLine></cmdLine>
   <chdir>.</chdir>
