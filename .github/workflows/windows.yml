@@ -46,7 +46,7 @@ jobs:
       - name: Get Launch4j
         shell: pwsh
         run: |
-          curl.exe -sSL -o launch4j.zip https://downloads.sourceforge.net/project/launch4j/launch4j-3/3.50/launch4j-3.50-windows-x64.zip
+          curl.exe -sSL -o launch4j.zip https://sourceforge.net/projects/launch4j/files/launch4j-3/3.50/launch4j-3.50-win32.zip/download
           Expand-Archive launch4j.zip -DestinationPath . -Force
           "launch4j.jar: " + (Test-Path launch4j/launch4j.jar)
           "windres: " + (Test-Path launch4j/bin/windres.exe)
