@@ -23,7 +23,9 @@ Version numbers follow the engine version. Dates are release dates.
 - `jpackageImage` task for a Windows app image (Windows only, untested).
 - 4 new tests for the window state: **36 tests** in total.
 - Windows package: Launch4j executable plus the engine jars, zipped as
-  `NexLauncher-0.2.0-windows-x64.zip` (2,277,650 bytes).
+  `NexLauncher-0.2.0-windows-x64.zip` (2,281,871 bytes,
+  SHA-256 `8f9a8b67c293f15e7e50f948c07370fc8a95d94922fd133604aa716d3ec90622`), built by the GitHub
+  Actions Windows job.
 
 ### Verified in this release
 
